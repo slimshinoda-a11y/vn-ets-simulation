@@ -18,6 +18,9 @@ const SECTOR_TEMPLATES = {
         capex: 16000, // $2.00 / tCO2e
         unitCost: 2.00,
         annualOpexSavings: 9000,
+        leadTimeYears: 0,
+        leadTimeNote: 'Immediate (<6 months): Digital tuning & maintenance during scheduled outage.',
+        leadTimeNoteVi: 'Vận hành ngay (<6 tháng): Cân chỉnh phần mềm & bảo dưỡng định kỳ.',
         description: 'Digital combustor tuning and blade aerodynamic coating to cut coal consumption.',
         descriptionVi: 'Cân chỉnh buồng đốt số hóa và phủ khí động học cánh tua-bin nhằm giảm suất tiêu hao than mịn.'
       },
@@ -31,6 +34,9 @@ const SECTOR_TEMPLATES = {
         capex: 63000, // $3.50 / tCO2e
         unitCost: 3.50,
         annualOpexSavings: 7000,
+        leadTimeYears: 2,
+        leadTimeNote: '2 years R&D & retrofit: Fuel testing, biomass storage yard & pulverizer modification.',
+        leadTimeNoteVi: '2 năm nghiên cứu & đầu tư: Thử nghiệm đồng đốt, xây kho sinh khối & cải tạo máy nghiền.',
         description: 'Blend domestic certified plantation wood pellets into pulverizers.',
         descriptionVi: 'Phối trộn viên nén gỗ rừng trồng đạt chứng chỉ vào máy nghiền than giảm phát thải hóa thạch.'
       },
@@ -44,6 +50,9 @@ const SECTOR_TEMPLATES = {
         capex: 48000, // $4.80 / tCO2e
         unitCost: 4.80,
         annualOpexSavings: 12000,
+        leadTimeYears: 1,
+        leadTimeNote: '1 year deployment: Battery procurement, grid interconnection & commissioning.',
+        leadTimeNoteVi: '1 năm triển khai: Mua sắm tổ hợp pin, đấu nối trạm biến áp & chạy thử.',
         description: 'Battery storage eliminates low-efficiency heavy oil start-up firings.',
         descriptionVi: 'Pin lưu trữ năng lượng giúp loại bỏ các chu kỳ khởi động đốt dầu FO hiệu suất thấp.'
       },
@@ -57,6 +66,9 @@ const SECTOR_TEMPLATES = {
         capex: 480000, // $12.00 / tCO2e
         unitCost: 12.00,
         annualOpexSavings: -15000,
+        leadTimeYears: 4,
+        leadTimeNote: '4 years EPC build: Feasibility study, amine absorber towers & CO2 compression plant.',
+        leadTimeNoteVi: '4 năm nghiên cứu & xây dựng: Thiết kế khả thi, thi công tháp hấp thụ amine & trạm nén CO2.',
         description: 'Chemical amine absorption unit capturing CO2 for industrial reuse.',
         descriptionVi: 'Hệ thống hấp thụ bằng dung dịch amine hóa học thu gom khí CO2 phục vụ công nghiệp.'
       }
@@ -79,6 +91,9 @@ const SECTOR_TEMPLATES = {
         capex: 19800, // $2.20 / tCO2e
         unitCost: 2.20,
         annualOpexSavings: 18000,
+        leadTimeYears: 1,
+        leadTimeNote: '1 year engineering & installation: Waste-heat boilers & steam turbine tie-in.',
+        leadTimeNoteVi: '1 năm thiết kế & lắp đặt: Lắp đặt nồi hơi nhiệt dư và tua-bin phát điện tự dùng.',
         description: 'Generate captive power using preheater exhaust and clinker cooler heat.',
         descriptionVi: 'Phát điện tự dùng từ nhiệt khí thải tháp trao đổi nhiệt và giàn làm nguội clinker.'
       },
@@ -92,6 +107,9 @@ const SECTOR_TEMPLATES = {
         capex: 44800, // $3.20 / tCO2e
         unitCost: 3.20,
         annualOpexSavings: 14000,
+        leadTimeYears: 2,
+        leadTimeNote: '2 years R&D & permitting: Waste supply chain, kiln feeding line & environmental licensing.',
+        leadTimeNoteVi: '2 năm nghiên cứu & đầu tư: Xây dựng hệ thống nạp liệu rác thải, thử nghiệm đốt & cấp phép môi trường.',
         description: 'Co-process sorted municipal waste, rice husks, and tire fluff in kiln.',
         descriptionVi: 'Đồng xử lý rác thải sinh hoạt phân loại, trấu nghiền và vụn cao su trong lò nung clinker.'
       },
@@ -105,6 +123,9 @@ const SECTOR_TEMPLATES = {
         capex: 80000, // $5.00 / tCO2e
         unitCost: 5.00,
         annualOpexSavings: 15000,
+        leadTimeYears: 1,
+        leadTimeNote: '1 year R&D & certification: Clinker blend lab trials, quality certification & silo upgrade.',
+        leadTimeNoteVi: '1 năm nghiên cứu & chứng nhận: Thử nghiệm cấp phối phụ gia, kiểm định chất lượng & nâng cấp silo.',
         description: 'Lower clinker ratio in finished cement by blending activated pozzolans.',
         descriptionVi: 'Giảm tỷ lệ clinker trong xi măng thành phẩm bằng phụ gia khoáng hoạt tính cao.'
       },
@@ -118,6 +139,9 @@ const SECTOR_TEMPLATES = {
         capex: 285000, // $9.50 / tCO2e
         unitCost: 9.50,
         annualOpexSavings: -8000,
+        leadTimeYears: 3,
+        leadTimeNote: '3 years major retrofit: Air separation unit, calciner redesign & kiln overhaul.',
+        leadTimeNoteVi: '3 năm nghiên cứu & đại tu: Lắp đặt trạm tách oxy, thiết kế lại tháp phân hủy & đại tu lò nung.',
         description: 'High-purity oxygen combustion enabling 90% CO2 capture readiness.',
         descriptionVi: 'Đốt bằng oxy độ tinh khiết cao tạo dòng khí CO2 đậm đặc, sẵn sàng thu giữ 90% phát thải.'
       }
@@ -140,6 +164,9 @@ const SECTOR_TEMPLATES = {
         capex: 28800, // $2.40 / tCO2e
         unitCost: 2.40,
         annualOpexSavings: 16000,
+        leadTimeYears: 1,
+        leadTimeNote: '1 year installation: Flue-gas ducting, preheating shaft & thermal control upgrade.',
+        leadTimeNoteVi: '1 năm thiết kế & lắp đặt: Hệ thống dẫn khí thải gia nhiệt thép phế & kiểm toán nhiệt.',
         description: 'Preheat steel scrap using converter flue gas before furnace charging.',
         descriptionVi: 'Sử dụng nhiệt khí thải lò thổi để gia nhiệt trước thép phế liệu nạp vào lò luyện.'
       },
@@ -153,6 +180,9 @@ const SECTOR_TEMPLATES = {
         capex: 56000, // $3.50 / tCO2e
         unitCost: 3.50,
         annualOpexSavings: 24000,
+        leadTimeYears: 2,
+        leadTimeNote: '2 years engineering & build: Dry dedusting tie-in, turbine fabrication & commissioning.',
+        leadTimeNoteVi: '2 năm nghiên cứu & chế tạo: Tích hợp lọc bụi khô, chế tạo tua-bin khí đỉnh lò cao & lắp đặt.',
         description: 'Extract energy from high-pressure furnace off-gas expansion.',
         descriptionVi: 'Tận dụng áp lực khí đỉnh lò cao giãn nở qua tua-bin phát điện không tiêu thụ thêm nhiên liệu.'
       },
@@ -166,6 +196,9 @@ const SECTOR_TEMPLATES = {
         capex: 280000, // $7.00 / tCO2e
         unitCost: 7.00,
         annualOpexSavings: 20000,
+        leadTimeYears: 3,
+        leadTimeNote: '3 years line conversion: High-voltage substation, EAF furnace installation & trials.',
+        leadTimeNoteVi: '3 năm chuyển đổi dây chuyền: Đầu tư trạm biến áp cao thế, lắp đặt lò hồ quang điện EAF & chạy thử.',
         description: 'Shift production line from coal blast furnace to green electric arc furnace.',
         descriptionVi: 'Chuyển đổi dây chuyền luyện thép từ lò cao đốt than sang lò hồ quang điện phát thải thấp.'
       },
@@ -179,6 +212,9 @@ const SECTOR_TEMPLATES = {
         capex: 750000, // $15.00 / tCO2e
         unitCost: 15.00,
         annualOpexSavings: -25000,
+        leadTimeYears: 4,
+        leadTimeNote: '4 years breakthrough EPC: Green H2 electrolyzer supply, DRI shaft construction & startup.',
+        leadTimeNoteVi: '4 năm nghiên cứu & xây dựng: Đầu tư chuỗi cung ứng Hydro xanh, xây tháp hoàn nguyên trực tiếp H2-DRI.',
         description: 'Zero-carbon green hydrogen replacing metallurgical coking coal.',
         descriptionVi: 'Sử dụng hydro xanh không phát thải thay thế hoàn toàn than cốc trong luyện thép.'
       }

@@ -228,6 +228,11 @@ export default function FacilityDashboard({
               <TrendingDown className="w-3.5 h-3.5" />
               <span>-{facility.implementedAbatement.toLocaleString()} t ({abatementPct}%)</span>
             </div>
+            {(facility.pendingAbatement || 0) > 0 && (
+              <div className="text-[10px] text-amber-400 mt-0.5 font-medium">
+                ⏳ {isVi ? `Đang đầu tư: -${facility.pendingAbatement.toLocaleString()} t chờ vận hành` : `In build: -${facility.pendingAbatement.toLocaleString()} t pending`}
+              </div>
+            )}
           </div>
 
           {/* Card 2: Allowances */}
@@ -342,9 +347,14 @@ export default function FacilityDashboard({
         >
           <Leaf className="w-4 h-4 text-teal-400" />
           <span>{t.macCurveTab}</span>
-          {facility.abatementTechnologies.filter(t => !t.implemented).length > 0 && (
+          {facility.abatementTechnologies.filter(t => !t.invested && !t.implemented).length > 0 && (
             <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-teal-500/20 text-teal-300">
-              {facility.abatementTechnologies.filter(t => !t.implemented).length}
+              {facility.abatementTechnologies.filter(t => !t.invested && !t.implemented).length}
+            </span>
+          )}
+          {facility.abatementTechnologies.filter(t => t.status === 'IN_CONSTRUCTION' || t.status === 'RAMPING_UP').length > 0 && (
+            <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-amber-500/20 text-amber-300">
+              ⏳{facility.abatementTechnologies.filter(t => t.status === 'IN_CONSTRUCTION' || t.status === 'RAMPING_UP').length}
             </span>
           )}
         </button>
@@ -395,6 +405,7 @@ export default function FacilityDashboard({
       {activeSubTab === 'abatement' && (
         <AbatementDesk
           facility={facility}
+          state={state}
           allowanceMarketPrice={state?.allowanceMarket?.lastPrice || 42.50}
           onImplementAbatement={onImplementAbatement}
           lang={lang}

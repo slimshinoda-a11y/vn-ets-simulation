@@ -39,9 +39,9 @@ export default function MarketBoard({ state, lang = 'vi', currency = 'USD', isAd
 
   // Helper to compute economic compliance metrics for each facility
   const getFacilityComplianceMetrics = (f) => {
-    // 1. Capex from implemented decarbonization projects
+    // 1. Capex from invested/implemented decarbonization projects
     const abatementCapex = (f.abatementTechnologies || [])
-      .filter(t => t.implemented)
+      .filter(t => t.invested || t.implemented)
       .reduce((sum, t) => sum + (t.capex || 0), 0);
 
     // 2. Net cost from market trading: Buy (+ cost), Sell (- revenue)

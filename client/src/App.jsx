@@ -372,7 +372,26 @@ export default function App() {
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Failed to implement abatement');
-    showToast(lang === 'vi' ? `Đã vận hành giải pháp: ${data.tech?.name}` : `Decarbonization commissioned: ${data.tech?.name}`, 'success');
+    const techObj = data.tech;
+    const techLabel = lang === 'vi' ? (techObj?.nameVi || techObj?.name) : techObj?.name;
+    if (techObj?.status === 'IN_CONSTRUCTION') {
+      showToast(
+        lang === 'vi'
+          ? `Đã khởi công đầu tư "${techLabel}" (${techObj.leadTimeYears} năm) — Dự kiến vận hành từ năm ${techObj.operationalYear} (Kỳ ${techObj.operationalPeriod})`
+          : `Investment started: "${techLabel}" (${techObj.leadTimeYears} yr build) — Online in ${techObj.operationalYear} (Period ${techObj.operationalPeriod})`,
+        'info'
+      );
+    } else if (techObj?.status === 'RAMPING_UP') {
+      const pct = Math.round((techObj.activeFraction || 0) * 100);
+      showToast(
+        lang === 'vi'
+          ? `Đã đầu tư "${techLabel}" (${techObj.leadTimeYears} năm) — Bắt đầu vận hành từ năm ${techObj.operationalYear} (${pct}% kỳ này, 100% kỳ sau)`
+          : `Invested: "${techLabel}" — Starts ${techObj.operationalYear} (${pct}% this period, 100% next period)`,
+        'success'
+      );
+    } else {
+      showToast(lang === 'vi' ? `Đã vận hành ngay giải pháp: ${techLabel}` : `Decarbonization commissioned: ${techLabel}`, 'success');
+    }
     return data;
   };
 

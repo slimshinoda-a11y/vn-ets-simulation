@@ -331,17 +331,28 @@ export function exportSimulationAuditExcel(state, lang = 'vi') {
   // --- SHEET 4: ABATEMENT DECARBONIZATION PROJECTS ---
   const abatementList = [];
   facilities.forEach(fac => {
-    (fac.abatementTechnologies || []).filter(t => t.implemented).forEach((t) => {
+    (fac.abatementTechnologies || []).filter(t => t.invested || t.implemented).forEach((t) => {
+      const statusLabel =
+        t.status === 'IN_CONSTRUCTION'
+          ? (isVi ? 'Đang nghiên cứu & đầu tư' : 'In Construction')
+          : t.status === 'RAMPING_UP'
+          ? (isVi ? `Chạy thử (${Math.round((t.activeFraction || 0) * 100)}%)` : `Ramping (${Math.round((t.activeFraction || 0) * 100)}%)`)
+          : (isVi ? 'Đang hoạt động (100%)' : 'Operational (100%)');
+
       abatementList.push({
         'STT': abatementList.length + 1,
         'Mã Cơ Sở': fac.id,
         'Tên Doanh Nghiệp': fac.name,
         'Lĩnh Vực': fac.sectorType || 'N/A',
         'Tên Giải Pháp Công Nghệ': t.nameVi || t.name,
+        'Thời Gian Triển Khai (Năm)': t.leadTimeYears || 0,
         'Vốn Đầu Tư Capex ($)': t.capex || 0,
-        'Lượng Cắt Giảm (tCO2e/năm)': t.abatementTons || 0,
+        'Công Suất Cắt Giảm Thiết Kế (tCO2e/kỳ)': t.abatementTons || 0,
+        'Cắt Giảm Hiệu Lực Hiện Tại (tCO2e)': t.effectiveAbatement != null ? t.effectiveAbatement : (t.implemented ? t.abatementTons : 0),
         'Tiết Kiệm Opex Hàng Năm ($/năm)': t.annualOpexSavings || 0,
-        'Kỳ Triển Khai': t.implementedPeriod ? `Kỳ ${t.implementedPeriod}` : `Kỳ 1`
+        'Kỳ Đầu Tư': t.investedPeriod ? `Kỳ ${t.investedPeriod} (${t.investedYear || ''})` : `Kỳ ${t.implementedPeriod || 1}`,
+        'Dự Kiến / Bắt Đầu Vận Hành': t.operationalYear ? `Năm ${t.operationalYear} (Kỳ ${t.operationalPeriod || ''})` : `Kỳ ${t.implementedPeriod || 1}`,
+        'Trạng Thái Hiện Tại': statusLabel
       });
     });
   });

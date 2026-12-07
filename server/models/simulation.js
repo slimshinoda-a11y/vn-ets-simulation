@@ -107,10 +107,131 @@ class Simulation {
     this.seedOffsetMarket();
   }
 
+  getPeriodStartYear(period = this.currentPeriod) {
+    const startYear = this.parameters.startYear || 2025;
+    const len = this.parameters.periodLengthYears || 2;
+    return startYear + (period - 1) * len;
+  }
+
+  getPeriodEndYear(period = this.currentPeriod) {
+    const len = this.parameters.periodLengthYears || 2;
+    return this.getPeriodStartYear(period) + len - 1;
+  }
+
   getPeriodYears(period = this.currentPeriod) {
-    const start = (this.parameters.startYear || 2025) + (period - 1) * (this.parameters.periodLengthYears || 2);
-    const end = start + (this.parameters.periodLengthYears || 2) - 1;
-    return `${start}–${end}`;
+    const start = this.getPeriodStartYear(period);
+    const end = this.getPeriodEndYear(period);
+    return start === end ? `${start}` : `${start}–${end}`;
+  }
+
+  // Evaluate operational status & effective abatement fraction (0..1) of a tech in a given period
+  getTechPeriodState(tech, period = this.currentPeriod) {
+    const leadYears = tech.leadTimeYears != null ? Number(tech.leadTimeYears) : 0;
+    if (!tech.invested && !tech.implemented) {
+      return {
+        status: 'AVAILABLE',
+        activeFraction: 0,
+        effectiveAbatement: 0,
+        effectiveOpexSavings: 0,
+        remainingYears: leadYears
+      };
+    }
+
+    const len = this.parameters.periodLengthYears || 2;
+    const pStart = this.getPeriodStartYear(period);
+    const pEnd = this.getPeriodEndYear(period);
+    const opYear = tech.operationalYear != null ? Number(tech.operationalYear) : pStart;
+
+    if (opYear > pEnd) {
+      return {
+        status: 'IN_CONSTRUCTION',
+        activeFraction: 0,
+        effectiveAbatement: 0,
+        effectiveOpexSavings: 0,
+        remainingYears: Math.max(1, opYear - pStart)
+      };
+    }
+
+    if (opYear <= pStart) {
+      return {
+        status: 'OPERATIONAL',
+        activeFraction: 1,
+        effectiveAbatement: tech.abatementTons || 0,
+        effectiveOpexSavings: tech.annualOpexSavings || 0,
+        remainingYears: 0
+      };
+    }
+
+    // Operational mid-period (e.g., 1-year lead time in a 2-year period -> active in Year 2)
+    const activeYears = pEnd - opYear + 1;
+    const fraction = Math.max(0, Math.min(1, activeYears / len));
+    return {
+      status: 'RAMPING_UP',
+      activeFraction: fraction,
+      effectiveAbatement: Math.round((tech.abatementTons || 0) * fraction),
+      effectiveOpexSavings: Math.round((tech.annualOpexSavings || 0) * fraction),
+      remainingYears: Math.max(0, opYear - pStart)
+    };
+  }
+
+  // Recompute all abatement tech statuses, active/pending abatement, and actualEmissions for a facility
+  syncFacilityAbatement(fac, period = this.currentPeriod, logActivations = false) {
+    if (!fac) return;
+    if (fac.unmitigatedEmissions == null) {
+      fac.unmitigatedEmissions = (fac.actualEmissions || 0) + (fac.implementedAbatement || 0);
+    }
+
+    const periodLen = this.parameters.periodLengthYears || 2;
+    const startYear = this.parameters.startYear || 2025;
+
+    let totalEffective = 0;
+    let totalPending = 0;
+
+    (fac.abatementTechnologies || []).forEach(t => {
+      const prevStatus = t.status || (t.implemented ? 'OPERATIONAL' : 'AVAILABLE');
+      if (t.invested && t.operationalYear != null) {
+        t.operationalPeriod = Math.floor((t.operationalYear - startYear) / periodLen) + 1;
+      }
+
+      const st = this.getTechPeriodState(t, period);
+      t.status = st.status;
+      t.activeFraction = st.activeFraction;
+      t.effectiveAbatement = st.effectiveAbatement;
+      t.remainingYears = st.remainingYears;
+      t.implemented = st.activeFraction > 0;
+      if (t.implemented && !t.implementedPeriod) {
+        t.implementedPeriod = period;
+      }
+
+      totalEffective += st.effectiveAbatement;
+      if (t.invested && st.activeFraction < 1) {
+        totalPending += Math.max(0, (t.abatementTons || 0) - st.effectiveAbatement);
+      }
+
+      if (logActivations && t.invested) {
+        const techName = t.nameVi || t.name;
+        if (prevStatus === 'IN_CONSTRUCTION' && st.status === 'OPERATIONAL') {
+          this.log('ABATEMENT', `🚀 ${fac.name}: Dự án "${techName}" đã hoàn tất thời gian nghiên cứu & đầu tư, chính thức đi vào vận hành 100% từ Kỳ ${period} (-${st.effectiveAbatement.toLocaleString()} tCO2e).`);
+        } else if (prevStatus === 'IN_CONSTRUCTION' && st.status === 'RAMPING_UP') {
+          const pct = Math.round(st.activeFraction * 100);
+          this.log('ABATEMENT', `⚙️ ${fac.name}: Dự án "${techName}" bắt đầu chạy thử & vận hành từ năm ${t.operationalYear} (đạt ${pct}% công suất = -${st.effectiveAbatement.toLocaleString()} tCO2e trong Kỳ ${period}).`);
+        } else if (prevStatus === 'RAMPING_UP' && st.status === 'OPERATIONAL') {
+          this.log('ABATEMENT', `✅ ${fac.name}: Dự án "${techName}" đã đạt 100% công suất vận hành ổn định trong Kỳ ${period} (-${st.effectiveAbatement.toLocaleString()} tCO2e).`);
+        }
+      }
+    });
+
+    fac.implementedAbatement = totalEffective;
+    fac.pendingAbatement = totalPending;
+    fac.actualEmissions = Math.max(0, fac.unmitigatedEmissions - totalEffective);
+
+    const net = ((fac.allowances || 0) + (fac.offsets || 0)) - fac.actualEmissions;
+    fac.complianceStatus = net > 1500 ? 'SURPLUS' : net < -1500 ? 'DEFICIT' : 'BALANCED';
+
+    if (fac.surrender && !fac.surrender.submitted) {
+      fac.surrender.allowancesToSurrender = Math.min(fac.allowances || 0, fac.actualEmissions);
+      fac.surrender.deficit = Math.max(0, fac.actualEmissions - ((fac.allowances || 0) + (fac.offsets || 0)));
+    }
   }
 
   log(category, message, details = {}) {
@@ -222,6 +343,16 @@ class Simulation {
 
       const techList = template.technologies.map(t => ({
         ...t,
+        leadTimeYears: t.leadTimeYears != null ? t.leadTimeYears : 0,
+        invested: false,
+        investedPeriod: null,
+        investedYear: null,
+        operationalYear: null,
+        operationalPeriod: null,
+        status: 'AVAILABLE',
+        activeFraction: 0,
+        effectiveAbatement: 0,
+        remainingYears: t.leadTimeYears != null ? t.leadTimeYears : 0,
         implemented: false,
         implementedPeriod: null
       }));
@@ -283,7 +414,9 @@ class Simulation {
 
         // Emissions & Allowances
         baselineEmissions: baseline,
+        unmitigatedEmissions: actual,
         implementedAbatement: 0,
+        pendingAbatement: 0,
         actualEmissions: actual,
         allowances: allocatedAllowances,
         offsets: 0,
@@ -456,6 +589,16 @@ class Simulation {
 
       const techList = template.technologies.map(t => ({
         ...t,
+        leadTimeYears: t.leadTimeYears != null ? t.leadTimeYears : 0,
+        invested: false,
+        investedPeriod: null,
+        investedYear: null,
+        operationalYear: null,
+        operationalPeriod: null,
+        status: 'AVAILABLE',
+        activeFraction: 0,
+        effectiveAbatement: 0,
+        remainingYears: t.leadTimeYears != null ? t.leadTimeYears : 0,
         implemented: false,
         implementedPeriod: null
       }));
@@ -490,7 +633,9 @@ class Simulation {
 
         // Emissions & Allowances
         baselineEmissions: baseline,
+        unmitigatedEmissions: actualEmissions,
         implementedAbatement: 0,
+        pendingAbatement: 0,
         actualEmissions: actualEmissions,
         allowances: allowances,
         offsets: 0,
@@ -628,6 +773,16 @@ class Simulation {
 
     const techList = template.technologies.map(t => ({
       ...t,
+      leadTimeYears: t.leadTimeYears != null ? t.leadTimeYears : 0,
+      invested: false,
+      investedPeriod: null,
+      investedYear: null,
+      operationalYear: null,
+      operationalPeriod: null,
+      status: 'AVAILABLE',
+      activeFraction: 0,
+      effectiveAbatement: 0,
+      remainingYears: t.leadTimeYears != null ? t.leadTimeYears : 0,
       implemented: false,
       implementedPeriod: null
     }));
@@ -653,7 +808,9 @@ class Simulation {
       cumulativeComplianceCost: 0,
 
       baselineEmissions: baseline,
+      unmitigatedEmissions: baseline,
       implementedAbatement: 0,
+      pendingAbatement: 0,
       actualEmissions: baseline,
       allowances: freeAllowances,
       offsets: 0,
@@ -710,7 +867,7 @@ class Simulation {
 
     const tech = fac.abatementTechnologies.find(t => t.id === techId);
     if (!tech) throw new Error('Abatement project not found');
-    if (tech.implemented) throw new Error('Project is already implemented');
+    if (tech.invested || tech.implemented) throw new Error('Project is already invested or implemented');
 
     if (fac.cash < tech.capex) {
       throw new Error(`Insufficient capital. Required: $${tech.capex.toLocaleString()}, Available: $${fac.cash.toLocaleString()}`);
@@ -719,18 +876,22 @@ class Simulation {
     fac.cash -= tech.capex;
     fac.complianceCost = (fac.complianceCost || 0) + tech.capex;
     fac.cumulativeComplianceCost = (fac.cumulativeComplianceCost || 0) + tech.capex;
-    tech.implemented = true;
-    tech.implementedPeriod = this.currentPeriod;
 
-    fac.implementedAbatement = fac.abatementTechnologies
-      .filter(t => t.implemented)
-      .reduce((sum, t) => sum + t.abatementTons, 0);
+    const leadYears = tech.leadTimeYears != null ? Number(tech.leadTimeYears) : 0;
+    const investedYear = this.getPeriodStartYear(this.currentPeriod);
+    const operationalYear = investedYear + leadYears;
+    const periodLen = this.parameters.periodLengthYears || 2;
+    const startYear = this.parameters.startYear || 2025;
+    const operationalPeriod = Math.floor((operationalYear - startYear) / periodLen) + 1;
 
-    fac.actualEmissions = Math.max(0, fac.baselineEmissions - fac.implementedAbatement);
+    tech.invested = true;
+    tech.investedPeriod = this.currentPeriod;
+    tech.investedYear = investedYear;
+    tech.operationalYear = operationalYear;
+    tech.operationalPeriod = operationalPeriod;
 
-    if (!fac.surrender.submitted) {
-      fac.surrender.allowancesToSurrender = Math.min(fac.allowances, fac.actualEmissions);
-    }
+    // Recalculate effective abatement, pending abatement, status, and actualEmissions accurately
+    this.syncFacilityAbatement(fac, this.currentPeriod, false);
 
     if (!this.periodAbatementStats) {
       this.periodAbatementStats = { implementedProjects: [] };
@@ -741,8 +902,14 @@ class Simulation {
       sector: fac.sectorType,
       techId: tech.id,
       techName: tech.name,
+      techNameVi: tech.nameVi || tech.name,
       capex: tech.capex,
       abatementTons: tech.abatementTons,
+      effectiveAbatementThisPeriod: tech.effectiveAbatement || 0,
+      leadTimeYears: leadYears,
+      operationalYear,
+      operationalPeriod,
+      status: tech.status,
       annualOpexSavings: tech.annualOpexSavings || 0,
       period: this.currentPeriod,
       periodYears: this.getPeriodYears(this.currentPeriod),
@@ -750,10 +917,25 @@ class Simulation {
     });
 
     const techDisplayName = tech.nameVi ? `${tech.nameVi} (${tech.name})` : tech.name;
-    this.log('ABATEMENT', `${fac.name} đã triển khai: ${techDisplayName} (-${tech.abatementTons.toLocaleString()} tCO2e)`, {
+    let logMsg;
+    if (tech.status === 'OPERATIONAL') {
+      logMsg = `🌿 ${fac.name} đã triển khai & vận hành ngay: ${techDisplayName} (-${tech.effectiveAbatement.toLocaleString()} tCO2e/kỳ)`;
+    } else if (tech.status === 'RAMPING_UP') {
+      const pct = Math.round((tech.activeFraction || 0) * 100);
+      logMsg = `⏳ ${fac.name} đã đầu tư ${techDisplayName} (triển khai ${leadYears} năm): Bắt đầu vận hành từ năm ${operationalYear} (-${tech.effectiveAbatement.toLocaleString()} tCO2e [${pct}%] trong Kỳ ${this.currentPeriod}, đạt 100% từ Kỳ ${this.currentPeriod + 1})`;
+    } else {
+      logMsg = `🔧 ${fac.name} đã khởi công đầu tư ${techDisplayName} (cần ${leadYears} năm nghiên cứu & lắp đặt): Chưa phát sinh giảm phát thải trong Kỳ ${this.currentPeriod}, dự kiến vận hành từ năm ${operationalYear} (Kỳ ${operationalPeriod}: -${tech.abatementTons.toLocaleString()} tCO2e/kỳ)`;
+    }
+
+    this.log('ABATEMENT', logMsg, {
       facilityId,
       techId,
       capex: tech.capex,
+      leadTimeYears: leadYears,
+      operationalYear,
+      operationalPeriod,
+      status: tech.status,
+      effectiveAbatement: tech.effectiveAbatement,
       newActualEmissions: fac.actualEmissions
     });
 
@@ -1556,6 +1738,11 @@ class Simulation {
       this.parameters.periodLengthYears = Math.max(1, Math.floor(Number(periodLengthYears)));
     }
 
+    // Re-sync abatement project operational schedules whenever calendar configuration changes
+    Object.values(this.facilities).forEach(fac => {
+      this.syncFacilityAbatement(fac, this.currentPeriod, false);
+    });
+
     const start = this.parameters.startYear || 2025;
     const end = start + this.totalPeriods * (this.parameters.periodLengthYears || 2) - 1;
 
@@ -1731,9 +1918,8 @@ class Simulation {
         fac.allowances = 0;
       }
 
-      const annualOpexSavings = fac.abatementTechnologies
-        .filter(t => t.implemented)
-        .reduce((sum, t) => sum + (t.annualOpexSavings || 0), 0);
+      const annualOpexSavings = (fac.abatementTechnologies || [])
+        .reduce((sum, t) => sum + this.getTechPeriodState(t, this.currentPeriod).effectiveOpexSavings, 0);
 
       fac.cash += fac.annualRevenue + annualOpexSavings;
 
@@ -1797,9 +1983,13 @@ class Simulation {
 
     // 2. Abatement stats
     const abatementProjects = this.periodAbatementStats?.implementedProjects || [];
-    const totalAbatedTonsThisPeriod = abatementProjects.reduce((sum, p) => sum + p.abatementTons, 0);
+    const totalAbatedTonsThisPeriod = periodSettlement.facilities.reduce((sum, f) => sum + (f.abatedTons || 0), 0);
     const totalCapexInvestedThisPeriod = abatementProjects.reduce((sum, p) => sum + p.capex, 0);
-    const totalAnnualOpexSavedThisPeriod = abatementProjects.reduce((sum, p) => sum + (p.annualOpexSavings || 0), 0);
+    const totalAnnualOpexSavedThisPeriod = Object.values(this.facilities).reduce(
+      (sum, fac) => sum + (fac.abatementTechnologies || []).reduce(
+        (s, t) => s + this.getTechPeriodState(t, this.currentPeriod).effectiveOpexSavings, 0
+      ), 0
+    );
 
     // 3. Compliance KPIs
     const totalFacilities = Object.keys(this.facilities).length;
@@ -2062,19 +2252,17 @@ class Simulation {
           }
         }
 
-        // Apply growth to baseline emissions
+        // Apply growth to baseline and unmitigated emissions
         const grownBaseline = Math.round(fac.baselineEmissions * (1 + facRate));
         fac.baselineEmissions = grownBaseline;
 
-        // Recalculate actual emissions: preserve technology efficiency tier and subtract ongoing abatement
-        const totalAbatement = (fac.abatementTechnologies || [])
-          .filter(t => t.implemented)
-          .reduce((sum, t) => sum + (t.abatementTons || 0), 0);
-        fac.implementedAbatement = totalAbatement;
+        const oldUnmitigated = fac.unmitigatedEmissions != null
+          ? fac.unmitigatedEmissions
+          : ((fac.actualEmissions || 0) + (fac.implementedAbatement || 0));
+        fac.unmitigatedEmissions = Math.round(oldUnmitigated * (1 + facRate));
 
-        const oldUnmitigated = (fac.actualEmissions || 0) + (fac.implementedAbatement || 0);
-        const newUnmitigated = Math.round(oldUnmitigated * (1 + facRate));
-        fac.actualEmissions = Math.max(0, newUnmitigated - totalAbatement);
+        // Transition abatement projects whose lead time has completed & recompute actualEmissions
+        this.syncFacilityAbatement(fac, this.currentPeriod, true);
 
         totalNewEmissions += fac.actualEmissions;
       });
@@ -2084,6 +2272,11 @@ class Simulation {
         : (baseGrowthRate * 100).toFixed(1);
 
       this.log('POLICY', `📈 Tăng trưởng phát thải doanh nghiệp Kỳ ${this.currentPeriod} (${this.getPeriodYears(this.currentPeriod)}): Phát thải cơ sở tăng trung bình +${avgGrowthPct}% phản ánh tăng trưởng kinh tế & mở rộng sản xuất của Việt Nam (Tổng phát thải hệ thống: ${totalNewEmissions.toLocaleString()} tCO2e).`);
+    } else {
+      // Even when emissions growth is disabled, projects finishing R&D/construction MUST activate!
+      activeFacilities.forEach(fac => {
+        this.syncFacilityAbatement(fac, this.currentPeriod, true);
+      });
     }
 
     const correctionRate = (this.parameters.correctionFactor || 0) / 100;
@@ -2254,12 +2447,18 @@ class Simulation {
 
         // PATHWAY 1: ABATEMENT_FOCUS (Ưu tiên đầu tư công nghệ giảm phát thải MAC)
         if (strategy === 'ABATEMENT_FOCUS') {
-          // Look for an unimplemented abatement project
-          const tech = dBot.abatementTechnologies.find(t => !t.implemented && t.capex <= dBot.cash * 0.85 && t.unitCost <= 11.5);
+          const curStartYear = this.getPeriodStartYear(this.currentPeriod);
+          const pilotEndYear = this.getPeriodEndYear(this.totalPeriods);
+          // Look for an un-invested abatement project that will become operational within the pilot horizon
+          const tech = dBot.abatementTechnologies.find(t =>
+            !t.invested && !t.implemented &&
+            t.capex <= dBot.cash * 0.85 &&
+            t.unitCost <= 11.5 &&
+            (curStartYear + (t.leadTimeYears || 0)) <= pilotEndYear
+          );
           if (tech && Math.random() < 0.60) {
             try {
               this.implementAbatement(dBot.id, tech.id);
-              this.log('ABATEMENT', `🌿 ${dBot.name} triển khai giải pháp: "${tech.nameVi || tech.name}" cắt giảm ${tech.abatementTons.toLocaleString()} tCO2e/năm.`);
             } catch(e) {}
           }
 
@@ -2352,8 +2551,15 @@ class Simulation {
 
         // PATHWAY 4: HYBRID_BALANCED (Chiến lược kết hợp đa phương thức)
         else {
-          // 1. Inexpensive tech abatement (unitCost <= $4.00)
-          const cheapTech = dBot.abatementTechnologies.find(t => !t.implemented && t.capex <= dBot.cash * 0.50 && t.unitCost <= 4.00);
+          // 1. Inexpensive tech abatement (unitCost <= $4.00) that comes online within pilot horizon
+          const curStartYear = this.getPeriodStartYear(this.currentPeriod);
+          const pilotEndYear = this.getPeriodEndYear(this.totalPeriods);
+          const cheapTech = dBot.abatementTechnologies.find(t =>
+            !t.invested && !t.implemented &&
+            t.capex <= dBot.cash * 0.50 &&
+            t.unitCost <= 4.00 &&
+            (curStartYear + (t.leadTimeYears || 0)) <= pilotEndYear
+          );
           if (cheapTech && Math.random() < 0.40) {
             try { this.implementAbatement(dBot.id, cheapTech.id); } catch(e) {}
           }
@@ -2479,6 +2685,7 @@ class Simulation {
         // Inefficient vintage units face severe thermal losses and heat-rate degradation (+22%)
         const loadIntensity = fac.techTier === 'ADVANCED' ? 1.08 : fac.techTier === 'LEGACY' ? 1.22 : 1.14;
         const baseActual = Math.round(fac.baselineEmissions * (fac.emissionRatio || 1.0) * (loadIntensity / 1.15));
+        fac.unmitigatedEmissions = baseActual;
         fac.actualEmissions = Math.max(0, baseActual - (fac.implementedAbatement || 0));
         fac.annualRevenue = Math.round(fac.annualRevenue * 1.20);
 
@@ -2495,7 +2702,7 @@ class Simulation {
       description = 'National green innovation fund subsidizes capital expenditure by 25% on all decarbonization solutions.';
       Object.values(this.facilities).forEach(fac => {
         fac.abatementTechnologies.forEach(t => {
-          if (!t.implemented) {
+          if (!t.invested && !t.implemented) {
             t.capex = Math.round(t.capex * 0.75);
             t.unitCost = Math.round((t.capex / t.abatementTons) * 100) / 100;
           }
