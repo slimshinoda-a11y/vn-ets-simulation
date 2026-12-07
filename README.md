@@ -26,9 +26,13 @@ Hệ thống cho phép các nhà hoạch định chính sách, doanh nghiệp ph
   3. 🏛️ **Giao dịch Hạn ngạch Thị trường (Allowance-Driven)**
   4. ⚖️ **Chiến lược Kết hợp Đa phương thức (Hybrid Balanced)**:
 
-### 3. Bàn Điều Hành Cơ Quan Quản Lý (Admin Console)
+### 3. Bàn Điều Hành Cơ Quan Quản Lý (Admin Console) & Kiểm Toán
 - **Tùy chỉnh thời lượng phiên linh hoạt**: Mặc định **10 phút** (600 giây), kèm các nút chọn nhanh 15, 20, 30, 45, 60 phút, tối đa lên tới 3.600 giây.
-- **Hệ số lãi phạt khi vay hạn ngạch (Borrowing Ratio)**: Mặc định **1.0** (tỷ lệ 1:1, không phát sinh phụ phí lãi phạt khi hoàn trả ở kỳ sau).
+- **Yếu tố tăng trưởng phát thải doanh nghiệp theo kỳ**: Phản ánh bối cảnh quốc gia đang phát triển (Việt Nam), hỗ trợ phân hóa tốc độ tăng trưởng theo ngành (Nhiệt điện, Thép, Xi măng) hoặc đồng đều.
+- **Thời gian triển khai công nghệ giảm phát thải (Lead Time)**: Các biện pháp giảm phát thải có thời gian nghiên cứu, đầu tư xây dựng phù hợp (0–4 năm) trước khi chính thức đi vào vận hành và tạo ra kết quả cắt giảm.
+- **Tự động Nộp trả, Lưu giữ (Banking) & Khấu trừ nợ vi phạm**: Cơ sở không nộp thủ công cuối kỳ sẽ được hệ thống tự động tối ưu nộp trả và banking thặng dư; phần thiếu hụt vi phạm ngoài phạt tiền sẽ bị khấu trừ cưỡng chế vào hạn ngạch phân bổ kỳ sau.
+- **Xuất báo cáo Excel kiểm toán đa kỳ**: Xuất file `.xlsx` 4 sheet thống kê chi tiết phát thải, hạn ngạch, lượng nộp, banking, lịch sử giao dịch và tiến độ dự án giảm phát thải của từng cơ sở qua tất cả các kỳ.
+- **Bảng xếp hạng hiệu quả kinh tế & Biểu đồ giá toàn phiên**: Xếp hạng cơ sở tuân thủ có chi phí thấp nhất (`$/tCO2e`) và biểu đồ thể hiện đầy đủ toàn bộ giao dịch trong phiên.
 - **Cơ sở dữ liệu 110 nhà máy phát thải trọng điểm**: Bao gồm đầy đủ 3 ngành then chốt của Việt Nam (Nhiệt điện, Xi măng, Thép) với các phân tầng công nghệ Tiên tiến (Surplus), Tiêu chuẩn (Parity) và Lạc hậu (Deficit).
 
 ### 4. Giao Diện Tinh Tế & Đa Ngôn Ngữ
@@ -49,6 +53,16 @@ Hệ thống cho phép các nhà hoạch định chính sách, doanh nghiệp ph
 | **Hạn Mức Tín Chỉ Bù Trừ** | **Tối Đa 30% Phát Thải Thực Tế** | Nghị định 06 cho phép bù trừ tối đa 30% nghĩa vụ bằng tín chỉ các-bon trong nước hợp lệ. |
 | **Lưu Giữ (Banking)** | **100% Cho Phép** | Được bảo lưu nguyên vẹn hạn ngạch dôi dư sang các kỳ tuân thủ tiếp theo. |
 | **Vay Hạn Ngạch (Borrowing)** | **Tối đa 15% hạn ngạch kỳ sau** | Hệ số lãi phạt 1.0 (hoàn trả đúng 1:1, không tính lãi suất). |
+
+---
+
+## 📋 Lịch Sử Cập Nhật (Changelog)
+
+Mỗi đợt triển khai lên bản live đều được ghi nhận đầy đủ tại [**CHANGELOG.md**](./CHANGELOG.md).
+
+- **2026-12-07**: Bổ sung thời gian triển khai (0–4 năm) cho 12 biện pháp giảm phát thải; tách mục tăng trưởng phát thải doanh nghiệp sang nhóm quy mô cơ sở trong Admin Console.
+- **2026-11-27**: Tự động nộp trả & lưu giữ (banking) cuối kỳ; cưỡng chế khấu trừ nợ vi phạm vào kỳ sau; thêm yếu tố tăng trưởng phát thải doanh nghiệp; xuất file Excel kiểm toán đa kỳ.
+- **2026-11-26**: Bảng xếp hạng cơ sở tuân thủ hiệu quả kinh tế nhất (`$/tCO2e`); biểu đồ diễn biến giá hiển thị toàn bộ giao dịch trong phiên.
 
 ---
 
