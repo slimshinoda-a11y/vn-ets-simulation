@@ -18,6 +18,7 @@ Tài liệu này ghi nhận chi tiết toàn bộ các tính năng mới, cải 
 ### 🐛 Sửa lỗi & Cải tiến
 - Cố định trường phát thải gốc chưa cắt giảm (`unmitigatedEmissions`) khi tính toán cắt giảm từ công nghệ, đảm bảo mỗi biện pháp trừ đúng lượng tấn thiết kế theo hệ số phát thải thực tế của cơ sở.
 - Cập nhật logic AI Bot để ưu tiên đầu tư các công nghệ có thời gian triển khai kịp vận hành trong giai đoạn thí điểm.
+- Gỡ bỏ tài liệu `CarbonSim--Specs.pdf` khỏi toàn bộ lịch sử kho lưu trữ GitHub và thêm vào `.gitignore`.
 
 ---
 
