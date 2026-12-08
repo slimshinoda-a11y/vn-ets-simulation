@@ -17,7 +17,9 @@ import {
   HelpCircle,
   Globe,
   Sun,
-  Moon
+  Moon,
+  Eye,
+  EyeOff
 } from 'lucide-react';
 import { translations, formatCurrency } from '../i18n';
 
@@ -36,11 +38,14 @@ export default function LoginPage({
   // Login Form
   const [loginUsername, setLoginUsername] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
+  const [showLoginPassword, setShowLoginPassword] = useState(false);
   
   // Register Form
   const [regUsername, setRegUsername] = useState('');
   const [regPassword, setRegPassword] = useState('');
   const [regPasswordConfirm, setRegPasswordConfirm] = useState('');
+  const [showRegPassword, setShowRegPassword] = useState(false);
+  const [showRegPasswordConfirm, setShowRegPasswordConfirm] = useState(false);
   const [selectedFacilityId, setSelectedFacilityId] = useState('');
   const [sectorFilter, setSectorFilter] = useState('all'); // 'all' | 'power' | 'cement' | 'steel'
   const [searchQuery, setSearchQuery] = useState('');
@@ -328,13 +333,24 @@ export default function LoginPage({
                   <Lock className="w-3.5 h-3.5 text-emerald-400" />
                   <span>{isVi ? 'Mật khẩu' : 'Password'}</span>
                 </label>
-                <input
-                  type="password"
-                  value={loginPassword}
-                  onChange={(e) => setLoginPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="w-full bg-slate-950 border border-slate-800 rounded-2xl px-4 py-2.5 text-sm text-white placeholder-slate-600 focus:border-emerald-500 focus:outline-none transition-all"
-                />
+                <div className="relative">
+                  <input
+                    type={showLoginPassword ? 'text' : 'password'}
+                    value={loginPassword}
+                    onChange={(e) => setLoginPassword(e.target.value)}
+                    placeholder="••••••••"
+                    className="w-full bg-slate-950 border border-slate-800 rounded-2xl pl-4 pr-11 py-2.5 text-sm text-white placeholder-slate-600 focus:border-emerald-500 focus:outline-none transition-all"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowLoginPassword(prev => !prev)}
+                    title={showLoginPassword ? (isVi ? 'Ẩn mật khẩu' : 'Hide password') : (isVi ? 'Hiện mật khẩu' : 'Show password')}
+                    aria-label={showLoginPassword ? (isVi ? 'Ẩn mật khẩu' : 'Hide password') : (isVi ? 'Hiện mật khẩu' : 'Show password')}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-emerald-400 transition-colors cursor-pointer p-1"
+                  >
+                    {showLoginPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
               </div>
 
               <button
@@ -372,13 +388,24 @@ export default function LoginPage({
                     <Lock className="w-3.5 h-3.5 text-emerald-400" />
                     <span>{isVi ? 'Mật khẩu' : 'Password'}</span>
                   </label>
-                  <input
-                    type="password"
-                    value={regPassword}
-                    onChange={(e) => setRegPassword(e.target.value)}
-                    placeholder="••••••••"
-                    className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-600 focus:border-emerald-500 focus:outline-none"
-                  />
+                  <div className="relative">
+                    <input
+                      type={showRegPassword ? 'text' : 'password'}
+                      value={regPassword}
+                      onChange={(e) => setRegPassword(e.target.value)}
+                      placeholder="••••••••"
+                      className="w-full bg-slate-900 border border-slate-800 rounded-xl pl-3 pr-9 py-2 text-xs text-white placeholder-slate-600 focus:border-emerald-500 focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowRegPassword(prev => !prev)}
+                      title={showRegPassword ? (isVi ? 'Ẩn mật khẩu' : 'Hide password') : (isVi ? 'Hiện mật khẩu' : 'Show password')}
+                      aria-label={showRegPassword ? (isVi ? 'Ẩn mật khẩu' : 'Hide password') : (isVi ? 'Hiện mật khẩu' : 'Show password')}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-emerald-400 transition-colors cursor-pointer p-0.5"
+                    >
+                      {showRegPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                    </button>
+                  </div>
                 </div>
 
                 <div>
@@ -386,13 +413,47 @@ export default function LoginPage({
                     <KeyRound className="w-3.5 h-3.5 text-emerald-400" />
                     <span>{isVi ? 'Xác nhận mật khẩu' : 'Confirm Password'}</span>
                   </label>
-                  <input
-                    type="password"
-                    value={regPasswordConfirm}
-                    onChange={(e) => setRegPasswordConfirm(e.target.value)}
-                    placeholder="••••••••"
-                    className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-600 focus:border-emerald-500 focus:outline-none"
-                  />
+                  <div className="relative">
+                    <input
+                      type={showRegPasswordConfirm ? 'text' : 'password'}
+                      value={regPasswordConfirm}
+                      onChange={(e) => setRegPasswordConfirm(e.target.value)}
+                      placeholder="••••••••"
+                      className={`w-full bg-slate-900 border rounded-xl pl-3 pr-9 py-2 text-xs text-white placeholder-slate-600 focus:outline-none ${
+                        regPasswordConfirm
+                          ? regPassword === regPasswordConfirm
+                            ? 'border-emerald-500/70 focus:border-emerald-400'
+                            : 'border-rose-500/70 focus:border-rose-400'
+                          : 'border-slate-800 focus:border-emerald-500'
+                      }`}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowRegPasswordConfirm(prev => !prev)}
+                      title={showRegPasswordConfirm ? (isVi ? 'Ẩn mật khẩu xác nhận' : 'Hide confirm password') : (isVi ? 'Hiện mật khẩu xác nhận' : 'Show confirm password')}
+                      aria-label={showRegPasswordConfirm ? (isVi ? 'Ẩn mật khẩu xác nhận' : 'Hide confirm password') : (isVi ? 'Hiện mật khẩu xác nhận' : 'Show confirm password')}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-emerald-400 transition-colors cursor-pointer p-0.5"
+                    >
+                      {showRegPasswordConfirm ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                    </button>
+                  </div>
+                  {regPasswordConfirm && (
+                    <div className={`text-[10px] mt-1 font-medium flex items-center gap-1 ${
+                      regPassword === regPasswordConfirm ? 'text-emerald-400' : 'text-rose-400'
+                    }`}>
+                      {regPassword === regPasswordConfirm ? (
+                        <>
+                          <CheckCircle2 className="w-3 h-3 shrink-0" />
+                          <span>{isVi ? 'Mật khẩu xác nhận khớp' : 'Passwords match'}</span>
+                        </>
+                      ) : (
+                        <>
+                          <AlertCircle className="w-3 h-3 shrink-0" />
+                          <span>{isVi ? 'Mật khẩu xác nhận chưa khớp' : 'Passwords do not match'}</span>
+                        </>
+                      )}
+                    </div>
+                  )}
                 </div>
               </div>
 

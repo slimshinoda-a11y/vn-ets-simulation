@@ -60,7 +60,7 @@ Hệ thống cho phép các nhà hoạch định chính sách, doanh nghiệp ph
 
 Mỗi đợt triển khai lên bản live đều được ghi nhận đầy đủ tại [**CHANGELOG.md**](./CHANGELOG.md).
 
-- **2026-12-07**: Bổ sung thời gian triển khai (0–4 năm) cho 12 biện pháp giảm phát thải; tách mục tăng trưởng phát thải doanh nghiệp sang nhóm quy mô cơ sở trong Admin Console.
+- **2026-12-07**: Thêm nút xem/ẩn mật khẩu và chỉ báo đối chiếu xác nhận mật khẩu khi đăng nhập/đăng ký; bổ sung thời gian triển khai (0–4 năm) cho 12 biện pháp giảm phát thải; tách mục tăng trưởng phát thải doanh nghiệp sang nhóm quy mô cơ sở trong Admin Console.
 - **2026-11-27**: Tự động nộp trả & lưu giữ (banking) cuối kỳ; cưỡng chế khấu trừ nợ vi phạm vào kỳ sau; thêm yếu tố tăng trưởng phát thải doanh nghiệp; xuất file Excel kiểm toán đa kỳ.
 - **2026-11-26**: Bảng xếp hạng cơ sở tuân thủ hiệu quả kinh tế nhất (`$/tCO2e`); biểu đồ diễn biến giá hiển thị toàn bộ giao dịch trong phiên.
 

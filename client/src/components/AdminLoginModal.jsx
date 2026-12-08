@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { ShieldCheck, Lock, X, AlertCircle, KeyRound, Sparkles } from 'lucide-react';
+import { ShieldCheck, Lock, X, AlertCircle, KeyRound, Sparkles, Eye, EyeOff } from 'lucide-react';
 
 export default function AdminLoginModal({ isOpen, onClose, onLoginSuccess }) {
   const [passkey, setPasskey] = useState('');
+  const [showPasskey, setShowPasskey] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -74,16 +75,25 @@ export default function AdminLoginModal({ isOpen, onClose, onLoginSuccess }) {
               Admin Passkey / Password
             </label>
             <div className="relative">
-              <KeyRound className="w-4 h-4 text-slate-500 absolute left-3 top-3" />
+              <KeyRound className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
-                type="password"
+                type={showPasskey ? 'text' : 'password'}
                 required
                 autoFocus
                 value={passkey}
                 onChange={(e) => setPasskey(e.target.value)}
                 placeholder="Enter admin passkey (default: admin123)"
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-9 pr-3 py-2.5 text-sm text-white focus:border-purple-500 focus:outline-none font-mono"
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-9 pr-10 py-2.5 text-sm text-white focus:border-purple-500 focus:outline-none font-mono"
               />
+              <button
+                type="button"
+                onClick={() => setShowPasskey(prev => !prev)}
+                title={showPasskey ? 'Hide passkey' : 'Show passkey'}
+                aria-label={showPasskey ? 'Hide passkey' : 'Show passkey'}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-purple-400 transition-colors cursor-pointer p-0.5"
+              >
+                {showPasskey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
             </div>
             <span className="text-[11px] text-slate-500 mt-1 block">Default simulation passkey: <code className="text-purple-300">admin123</code></span>
           </div>

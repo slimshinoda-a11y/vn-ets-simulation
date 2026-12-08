@@ -4,9 +4,12 @@ Tài liệu này ghi nhận chi tiết toàn bộ các tính năng mới, cải 
 
 ---
 
-## [2026-12-07] — Thời Gian Triển Khai Công Nghệ & Tối Ưu Bố Cục Admin (`8fddcdb`)
+## [2026-12-07] — Xem/Ẩn Mật Khẩu, Thời Gian Triển Khai Công Nghệ & Tối Ưu Bố Cục Admin
 
 ### ✨ Tính năng mới
+- **Xem/ẩn mật khẩu & đối chiếu xác nhận mật khẩu trực tiếp**:
+  - Thêm nút bấm hiện/ẩn mật khẩu (biểu tượng mắt) trên tất cả các ô nhập mật khẩu tại trang Đăng nhập, Đăng ký (`LoginPage.jsx`) và Cổng xác thực Admin (`AdminLoginModal.jsx`).
+  - Bổ sung chỉ báo đối chiếu tức thì (màu viền + thông báo khớp/chưa khớp) tại ô Xác nhận mật khẩu khi đăng ký tài khoản.
 - **Thời gian triển khai (Implementation Lead Time) cho 12 biện pháp giảm phát thải**:
   - Bổ sung thời gian nghiên cứu, đầu tư và lắp đặt phù hợp theo đặc thù kỹ thuật của từng ngành (0 năm cho hiệu chỉnh vận hành; 1–2 năm cho thiết bị & chuyển đổi nhiên liệu như đồng đốt sinh khối/nhiên liệu thay thế AF; 3–4 năm cho đại tu lò EAF, Oxy-fuel, CCUS và H2-DRI).
   - Vốn đầu tư (Capex) được ghi nhận ngay khi khởi công; kết quả cắt giảm phát thải và tiết kiệm chi phí vận hành (Opex) chỉ tự động kích hoạt khi dự án hoàn tất thời gian xây dựng và đi vào năm vận hành (`IN_CONSTRUCTION` → `RAMPING_UP` → `OPERATIONAL`).
